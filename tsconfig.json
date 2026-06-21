@@ -1,0 +1,30 @@
+import { motion } from 'framer-motion';
+
+interface ProgressIndicatorProps {
+  currentLevel: number;
+  totalLevels?: number;
+}
+
+export function ProgressIndicator({ currentLevel, totalLevels = 6 }: ProgressIndicatorProps) {
+  return (
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex gap-2">
+      {[...Array(totalLevels)].map((_, index) => (
+        <motion.div
+          key={index}
+          className="w-3 h-3 rounded-full"
+          initial={{ scale: 0.8 }}
+          animate={{
+            scale: index < currentLevel ? 1 : 0.8,
+            backgroundColor:
+              index < currentLevel
+                ? '#FF69B4'
+                : index === currentLevel
+                  ? '#DDA0DD'
+                  : 'rgba(255,255,255,0.3)',
+          }}
+          transition={{ duration: 0.3 }}
+        />
+      ))}
+    </div>
+  );
+}

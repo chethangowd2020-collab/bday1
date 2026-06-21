@@ -1,0 +1,64 @@
+import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+
+interface Heart {
+  id: number;
+  x: number;
+  delay: number;
+  duration: number;
+  size: number;
+}
+
+interface FloatingHeartsProps {
+  count?: number;
+}
+
+export function FloatingHearts({ count = 15 }: FloatingHeartsProps) {
+  const [hearts, setHearts] = useState<Heart[]>([]);
+
+  useEffect(() => {
+    const newHearts: Heart[] = [];
+    for (let i = 0; i < count; i++) {
+      newHearts.push({
+        id: i,
+        x: Math.random() * 100,
+        delay: Math.random() * 3,
+        duration: Math.random() * 3 + 4,
+        size: Math.random() * 20 + 15,
+      });
+    }
+    setHearts(newHearts);
+  }, [count]);
+
+  return (
+    <div className="fixed inset-0 pointer-events-none overflow-hidden z-10">
+      {hearts.map((heart) => (
+        <motion.div
+          key={heart.id}
+          className="absolute"
+          style={{
+            left: `${heart.x}%`,
+            bottom: -50,
+            fontSize: heart.size,
+          }}
+          animate={{
+            y: [0, -window.innerHeight - 100],
+            x: [0, Math.random() * 100 - 50],
+            rotate: [0, Math.random() * 30 - 15],
+            opacity: [0.8, 0.8, 0],
+          }}
+          transition={{
+            duration: heart.duration,
+            repeat: Infinity,
+            delay: heart.delay,
+            ease: 'linear',
+          }}
+        >
+          <span className="text-pink-400" style={{ fontSize: heart.size }}>
+            ❤
+          </span>
+        </motion.div>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,294 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+import { Sparkles } from '../shared/Sparkles';
+import { sendCustomMessage } from '../../lib/firebase';
+
+interface Gift {
+  id: number;
+  message: string;
+  color: string;
+  isOpened: boolean;
+  isCustom?: boolean;
+}
+
+const gifts: Omit<Gift, 'isOpened'>[] = [
+  {
+    id: 1,
+    message: "Not everything needs a reason… but I'm still glad you're part of my life 🙂",
+    color: '#FF69B4',
+  },
+  {
+    id: 2,
+    message: "Not everything needs to be said out loud… but some people are just worth it ❤️",
+    color: '#DDA0DD',
+  },
+  {
+    id: 3,
+    message: "It's not something big… but you make things feel a little better 🙂",
+    color: '#E6E6FA',
+  },
+  {
+    id: 4,
+    message: "Okay serious moment over… but yeah, you're actually pretty cool 😌",
+    color: '#FFC0CB',
+  },
+  {
+    id: 5,
+    message: "This wasn't even the plan… but I'm glad it turned out like this 😄",
+    color: '#DA70D6',
+  },
+  {
+    id: 6,
+    message: "I didn't overthink this… I just wrote what felt right 🙂",
+    color: '#FFB6C1',
+  },
+  {
+    id: 7,
+    message: "",
+    color: '#FF1493',
+    isCustom: true,
+  },
+];
+
+export function Level6() {
+  const navigate = useNavigate();
+  const [giftList, setGiftList] = useState<Gift[]>(() =>
+    gifts.map((g) => ({ ...g, isOpened: false }))
+  );
+  const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
+  const [customMessage, setCustomMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+
+  const openedCount = giftList.filter((g) => g.isOpened).length;
+  const allOpened = openedCount === giftList.length;
+
+  const openGift = (gift: Gift) => {
+    if (!gift.isOpened) {
+      setGiftList((prev) =>
+        prev.map((g) => (g.id === gift.id ? { ...g, isOpened: true } : g))
+      );
+      if (!gift.isCustom) {
+        setSelectedGift(gift);
+      }
+    } else if (!gift.isCustom || gift.message) {
+      setSelectedGift(gift);
+    }
+  };
+
+  const handleSubmitCustomMessage = async () => {
+    if (!customMessage.trim() || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await sendCustomMessage(customMessage.trim());
+      setGiftList((prev) =>
+        prev.map((g) =>
+          g.id === 7 ? { ...g, message: customMessage.trim() } : g
+        )
+      );
+      setShowSuccess(true);
+      setTimeout(() => {
+        setShowSuccess(false);
+      }, 2000);
+    } catch (error) {
+      console.error('Error sending message:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-600 flex flex-col items-center justify-center relative overflow-hidden p-4">
+      <Sparkles />
+
+      <div className="relative z-20 w-full max-w-4xl">
+        <motion.h1
+          className="text-3xl md:text-4xl font-bold text-white text-center mb-8"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          Your Special Gifts 🎁
+        </motion.h1>
+
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+          {giftList.map((gift, index) => (
+            <motion.div
+              key={gift.id}
+              className="aspect-square cursor-pointer"
+              initial={{ opacity: 0, scale: 0 }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                y: gift.isOpened ? 0 : [0, -8, 0],
+              }}
+              transition={{
+                opacity: { delay: index * 0.1 },
+                scale: { delay: index * 0.1, type: 'spring' },
+                y: {
+                  delay: index * 0.1,
+                  duration: 1.5,
+                  repeat: Infinity,
+                  repeatType: 'mirror',
+                },
+              }}
+              onClick={() => openGift(gift)}
+              whileHover={{ scale: 1.1 }}
+            >
+              <div
+                className="relative w-full h-full rounded-2xl shadow-xl overflow-hidden"
+                style={{ backgroundColor: gift.color }}
+              >
+                <AnimatePresence mode="wait">
+                  {!gift.isOpened ? (
+                    <motion.div
+                      key="closed"
+                      className="absolute inset-0 flex flex-col items-center justify-center"
+                      exit={{ scale: 0, rotate: 180 }}
+                    >
+                      <div className="w-2/3 h-2 flex overflow-hidden rounded">
+                        <div className="w-1/2 bg-white/40" />
+                        <div className="w-1/2 bg-gray-400/40" />
+                      </div>
+                      <motion.div
+                        className="w-4 h-full absolute"
+                        style={{ backgroundColor: '#FFD700' }}
+                        animate={{ y: [0, 5, 0] }}
+                        transition={{ duration: 2, repeat: Infinity }}
+                      />
+                      <div className="absolute left-0 top-1/2 w-full h-1 bg-yellow-400/60" />
+                      <span className="mt-4 text-white text-3xl">?</span>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="opened"
+                      className="absolute inset-0 flex items-center justify-center p-4 bg-white/20"
+                      initial={{ scale: 0, rotate: -180 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                    >
+                      {gift.isCustom && !gift.message ? (
+                        <span className="text-2xl">📝</span>
+                      ) : (
+                        <span className="text-2xl">✨</span>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        <div className="text-center text-white/80 mt-6">
+          Opened: {openedCount}/{giftList.length}
+        </div>
+
+        <AnimatePresence>
+          {selectedGift && !selectedGift.isCustom && (
+            <motion.div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedGift(null)}
+            >
+              <motion.div
+                className="bg-white/20 backdrop-blur-xl rounded-3xl p-6 md:p-8 max-w-md w-full border border-white/30"
+                initial={{ scale: 0.5, y: 50 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.5, y: 50 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p className="text-white text-lg md:text-xl leading-relaxed">
+                  {selectedGift.message}
+                </p>
+                <motion.button
+                  className="mt-6 w-full py-3 bg-white/20 rounded-xl text-white font-semibold hover:bg-white/30 transition-colors"
+                  onClick={() => setSelectedGift(null)}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  Close
+                </motion.button>
+              </motion.div>
+            </motion.div>
+          )}
+
+          {selectedGift?.isCustom && !selectedGift.message && (
+            <motion.div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedGift(null)}
+            >
+              <motion.div
+                className="bg-white/20 backdrop-blur-xl rounded-3xl p-6 md:p-8 max-w-md w-full border border-white/30"
+                initial={{ scale: 0.5, y: 50 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.5, y: 50 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p className="text-white text-lg mb-4">
+                  If there's one thing that you wanted to say you can type it here 😅
+                </p>
+                <textarea
+                  value={customMessage}
+                  onChange={(e) => setCustomMessage(e.target.value)}
+                  placeholder="Write your message..."
+                  className="w-full h-32 p-4 bg-white/10 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-pink-400 resize-none"
+                />
+                <motion.button
+                  className="mt-4 w-full py-3 bg-gradient-to-r from-pink-500 to-purple-500 rounded-xl text-white font-semibold disabled:opacity-50"
+                  onClick={handleSubmitCustomMessage}
+                  disabled={!customMessage.trim() || isSubmitting}
+                  whileHover={{ scale: customMessage.trim() ? 1.02 : 1 }}
+                  whileTap={{ scale: customMessage.trim() ? 0.98 : 1 }}
+                >
+                  {isSubmitting ? 'Sending...' : 'Send Message'}
+                </motion.button>
+              </motion.div>
+            </motion.div>
+          )}
+
+          {showSuccess && (
+            <motion.div
+              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <motion.div
+                className="text-center"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+              >
+                <span className="text-6xl">✅</span>
+                <p className="text-white text-xl mt-4">Message sent!</p>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {allOpened && (
+          <motion.div
+            className="flex justify-center mt-8"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <motion.button
+              onClick={() => navigate('/final')}
+              className="px-10 py-4 bg-white/20 backdrop-blur-md border border-white/30 rounded-full text-white text-xl font-semibold shadow-xl hover:bg-white/30 transition-all"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              Continue to Final Surprise 🎊
+            </motion.button>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
